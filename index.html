@@ -1229,16 +1229,16 @@ class Fighter {
 		for(const b of BTNS) {
 			// a buffered press remembers what you were holding / had just input when you pressed it,
 			// so releasing ↓ or finishing a motion during hitstop doesn't change what comes out
-			// if(inp[b] && !this.prev[b]) { this.buf[b] = 1; this.bufDir[b] = this.dir; this.bufHist[b] = this.hist.slice(); }
-			// else if(this.buf[b] > 0 && !frozen) this.buf[b]++;
-			// if(this.buf[b] > BUF) this.buf[b] = 0;
-			if (inp.TAUNT && !this.prev.TAUNT) {
-			  this.buf.TAUNT = 1;
-			} else if (this.buf.TAUNT > 0 && !frozen) {
-			  this.buf.TAUNT++;
-			}
-			if (this.buf.TAUNT > BUF) this.buf.TAUNT = 0;
+			if(inp[b] && !this.prev[b]) { this.buf[b] = 1; this.bufDir[b] = this.dir; this.bufHist[b] = this.hist.slice(); }
+			else if(this.buf[b] > 0 && !frozen) this.buf[b]++;
+			if(this.buf[b] > BUF) this.buf[b] = 0;
 		}
+		if (inp.TAUNT && !this.prev.TAUNT) {
+		  this.buf.TAUNT = 1;
+		} else if (this.buf.TAUNT > 0 && !frozen) {
+		  this.buf.TAUNT++;
+		}
+		if (this.buf.TAUNT > BUF) this.buf.TAUNT = 0;
 		if(inp.u && !this.prev.u) this.upBuf = 1; else if(this.upBuf > 0 && !frozen) this.upBuf++;
 		if(this.upBuf > BUF + 4) this.upBuf = 0;
 		if(!frozen) this.frame++;
