@@ -6,6 +6,20 @@
 
 A fan-made 2D fighting game with the Umamusume cast. It runs in the browser, no install needed.
 
+**Version 2.0.3 · build `1f90dd`**
+
+- Added mobile support
+- Simplified character image quality (sharper/2x)
+- Fixed EX skills (spe, kb, ds)
+- Added FrameStep
+- New UI
+- Added mouse support
+- Training dummy can now attack
+- You can change characters in online training
+- Added a “Close Room” button
+- Random select is now truly random
+- Dummy no longer runs while jumping
+
 **Update 2.0.2 · build `48dacc`**
 
 - 12 characters, each with her own play style, and palettes for every one
