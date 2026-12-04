@@ -1169,7 +1169,7 @@ let rs = 1;
 const rnd = () => ((rs = (Math.imul(rs, 1664525) + 1013904223) >>> 0) / 4294967296);
 
 const PALETTE_COUNT = 6;   // see PALETTES in render.js
-const NEUTRAL = { u: 0, d: 0, l: 0, r: 0, L: 0, M: 0, H: 0, S: 0, C: 0 };   // C = Counter Spurt button
+const NEUTRAL = { u: 0, d: 0, l: 0, r: 0, L: 0, M: 0, H: 0, S: 0, C: 0, TAUNT: 0 };   // C = Counter Spurt button
 const BTNS = ['L', 'M', 'H', 'S', 'C'];
 const METER_GAIN = 0.8;   // 2.0.1: Spurt builds at 80% of the 2.0.0 rate
 const GC_CD = 180;
@@ -1196,7 +1196,7 @@ class Fighter {
 		this.hs = 0; this.bs = 0; this.crouchBlock = false;
 		this.combo = 0; this.jug = 0; this.comboDmg = 0;
 		this.inp = { ...NEUTRAL }; this.prev = { ...NEUTRAL };
-		this.buf = { L: 0, M: 0, H: 0, S: 0, C: 0 }; this.gcCd = 0; this.techLock = 0; this.fromNormal = false; this.dcLock = 0;
+		this.buf = { L: 0, M: 0, H: 0, S: 0, C: 0, TAUNT: 0 }; this.gcCd = 0; this.techLock = 0; this.fromNormal = false; this.dcLock = 0;
 		this.bufDir = {}; this.bufHist = {};   // direction + motion history captured at each button press
 		this.lastFwd = -99; this.lastBack = -99; this.frame = 0;
 		this.jx = 0; this.airS = false; this.guts = 0; this.flash = 0;
@@ -1229,9 +1229,15 @@ class Fighter {
 		for(const b of BTNS) {
 			// a buffered press remembers what you were holding / had just input when you pressed it,
 			// so releasing ↓ or finishing a motion during hitstop doesn't change what comes out
-			if(inp[b] && !this.prev[b]) { this.buf[b] = 1; this.bufDir[b] = this.dir; this.bufHist[b] = this.hist.slice(); }
-			else if(this.buf[b] > 0 && !frozen) this.buf[b]++;
-			if(this.buf[b] > BUF) this.buf[b] = 0;
+			// if(inp[b] && !this.prev[b]) { this.buf[b] = 1; this.bufDir[b] = this.dir; this.bufHist[b] = this.hist.slice(); }
+			// else if(this.buf[b] > 0 && !frozen) this.buf[b]++;
+			// if(this.buf[b] > BUF) this.buf[b] = 0;
+			if (inp.TAUNT && !this.prev.TAUNT) {
+			  this.buf.TAUNT = 1;
+			} else if (this.buf.TAUNT > 0 && !frozen) {
+			  this.buf.TAUNT++;
+			}
+			if (this.buf.TAUNT > BUF) this.buf.TAUNT = 0;
 		}
 		if(inp.u && !this.prev.u) this.upBuf = 1; else if(this.upBuf > 0 && !frozen) this.upBuf++;
 		if(this.upBuf > BUF + 4) this.upBuf = 0;
@@ -1476,7 +1482,7 @@ function startMove(p, id, tech) {
 
 function tryAttack(p) {
 	const dir = p.dir, air = p.state === 'air' || p.state === 'airdash';
-	if(!air && p.c.moves.taunt && p.takeBoth('L', 'H')) return startMove(p, 'taunt');
+	if(!air && p.c.moves.taunt && p.take('TAUNT')) return startMove(p, 'taunt');
 	if(p.meter >= 100 && !air && p.takeBoth('S', 'H')) return startMove(p, 'SU');
 	if(!air && p.takeBoth('L', 'M')) { p.throwBack = [1, 4, 7].includes(dir); return startMove(p, 'throw'); }
 	// technical input: motion + L / M (free), motion + H = EX (50 Spurt; without it you get the M version)
@@ -7486,7 +7492,7 @@ function drawLeaders() {
 
 // ------------------------------------------------------------------ keyboard / gamepad (remappable)
 const ACTIONS = [['u', 'Up / jump'], ['d', 'Down / crouch'], ['l', 'Left'], ['r', 'Right'], ['L', 'Light (L)'], ['M', 'Medium (M)'], ['H', 'Heavy (H)'],
-	['S', 'Skill (S)'], ['C', 'Counter Spurt'], ['THROW', 'Throw (L+M)'], ['SUPER', 'Super (S+H)'], ['TAUNT', 'Taunt (L+H)'], ['DASH', 'Dash (→→)']];
+	['S', 'Skill (S)'], ['C', 'Counter Spurt'], ['THROW', 'Throw (L+M)'], ['SUPER', 'Super (S+H)'], ['TAUNT', 'Taunt (E/P)'], ['DASH', 'Dash (→→)']];
 const DEFAULT_KEYS = [
 	{ u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], L: ['KeyF'], M: ['KeyG'], H: ['KeyH'], S: ['KeyT'], C: ['KeyV'], THROW: ['KeyR'], SUPER: ['KeyY'], TAUNT: ['KeyE'], DASH: [] },
 	{ u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], L: ['KeyJ', 'Numpad1'], M: ['KeyK', 'Numpad2'], H: ['KeyL', 'Numpad3'], S: ['KeyI', 'Numpad5', 'Numpad0'], C: ['Semicolon', 'Numpad8'], THROW: ['KeyU', 'Numpad4'], SUPER: ['KeyO', 'Numpad6'], TAUNT: ['KeyP', 'Numpad7'], DASH: [] },
@@ -7588,7 +7594,7 @@ function kbInput(i, edges) {
 	for(const k of ['u', 'd', 'l', 'r', 'L', 'M', 'H', 'S', 'C']) o[k] = (m[k] || []).some(on) ? 1 : 0;
 	if(m.THROW.some(on)) o.L = o.M = 1;
 	if(m.SUPER.some(on)) o.S = o.H = 1;
-	if(m.TAUNT.some(on)) o.L = o.H = 1;
+	o.TAUNT = m.TAUNT.some(on) ? 1 : 0;
 	o.DASH = (m.DASH || []).some(on) ? 1 : 0;
 	return o;
 }
@@ -7634,7 +7640,7 @@ function padInput(i) {
 	const x = { T: on('THROW') ? 1 : 0, U: on('SUPER') ? 1 : 0, A: on('TAUNT') ? 1 : 0 };   // menu extras: LB / RB / Back by default
 	if(on('THROW')) o.L = o.M = 1;
 	if(on('SUPER')) o.S = o.H = 1;
-	if(on('TAUNT')) o.L = o.H = 1;
+	o.TAUNT = on('TAUNT') ? 1 : 0;
 	o.DASH = (PADMAP.DASH || []).some(b) ? 1 : 0;
 	return { o, x, start: b(9), any: gp.buttons.some(x => x.pressed) };
 }

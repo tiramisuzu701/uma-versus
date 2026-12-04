@@ -19,6 +19,7 @@ A fan-made 2D fighting game with the Umamusume cast. It runs in the browser, no 
 - Added a “Close Room” button
 - Random select is now truly random
 - Dummy no longer runs while jumping
+- Taunt combo deleted
 
 **Update 2.0.2 · build `48dacc`**
 
